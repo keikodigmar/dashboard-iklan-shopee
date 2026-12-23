@@ -41,6 +41,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 <select id="tier" aria-label="Filter tier"><option value="">Semua tier</option><option value="silver">Silver</option><option value="warna">Warna</option><option value="deluxe">Deluxe</option><option value="ultimate">Ultimate</option><option value="armor">Armor</option><option value="plastik">Plastik</option><option value="motor">Motor</option><option value="lain">Setir &amp; lainnya</option><option value="none">Tanpa benchmark</option></select>
 <input id="q" type="search" placeholder="Cari nama iklan / SKU / varian">
 <button class="btn" id="exp">Ekspor CSV</button>
+<select id="xn" aria-label="Jumlah produk untuk SVG"><option value="5">5 produk</option><option value="10">10 produk</option><option value="15">15 produk</option><option value="20">20 produk</option><option value="all">Semua produk</option></select><button class="btn" id="xs">Ekspor SVG</button>
 </div>
 <details style="margin-top:12px"><summary>Data order &amp; benchmark (opsional, untuk memperbarui)</summary>
 <div class="row" style="margin-top:10px">
@@ -137,6 +138,21 @@ document.addEventListener('click',e=>{const c=e.target.closest('[data-s]'),h=e.t
 if(c){const s=c.dataset.s=='na'?'na':+c.dataset.s;S.st=S.st===s?null:s;render()}
 if(h){const k=h.dataset.k;S.sort=[k,S.sort[0]==k?-S.sort[1]:-1];render()}
 if(m){const k=m.dataset.m,r=prompt('Isi '+S.bench.levels.length+' angka ROAS ('+S.bench.levels.join(', ')+') dipisah koma. Kosongkan untuk menghapus.',(S.manual[k]||[]).join(', '));if(r===null)return;const v=r.split(',').map(parseFloat);if(r.trim()===''){delete S.manual[k]}else if(v.length==S.bench.levels.length&&v.every(z=>!isNaN(z))){S.manual[k]=v}else return alert('Jumlah angka harus '+S.bench.levels.length);ls('manual',S.manual);refresh()}});
+const HX=['#c8402f','#d9971f','#8bb33a','#3f9d5a','#1c8a7a','#1d5f8f'];
+function svg(){const all=view(),n=$('#xn').value,R=n=='all'?all:all.slice(0,+n),W=1400,RH=74,top=168,H=top+R.length*RH+80,cut=(t,m)=>t.length>m?t.slice(0,m-1)+'…':t,tx=(x,y,t,sz,c,w,a)=>`<text x="${x}" y="${y}" font-size="${sz}" fill="${c}"${w?' font-weight="700"':''}${a?` text-anchor="${a}"`:''}>${esc(t)}</text>`;
+const B=R.reduce((a,x)=>a+x.biaya,0),O=R.reduce((a,x)=>a+(S.basis=='total'?x.omzet:x.lg),0),fl=[S.tier&&'tier '+S.tier,S.st!==null&&'status '+(S.st=='na'?'tanpa benchmark':lab(S.st)),S.q&&'cari "'+S.q+'"'].filter(Boolean).join(', ');
+let o=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Arial,Helvetica,sans-serif"><rect width="${W}" height="${H}" fill="#eef1f4"/>`+tx(32,48,'ROAS Iklan Shopee vs Benchmark Profit',26,'#14212b',1)+tx(32,74,`Periode ${S.period} · acuan ${S.mode=='tmp'?'sementara':'normal'} · ROAS ${S.basis=='total'?'total':'langsung'} · ${R.length} dari ${all.length} iklan${fl?' · filter: '+fl:''}`,13,'#5d6b78');
+[[rp(B),'Total biaya iklan'],[rp(O),'Omzet dari iklan'],[B?f1(O/B):'-','ROAS gabungan']].forEach((k,i)=>{o+=`<rect x="${32+i*260}" y="90" width="244" height="54" rx="8" fill="#fff" stroke="#d9dfe5"/>`+tx(46+i*260,115,k[0],20,'#14212b',1)+tx(46+i*260,134,k[1],11,'#5d6b78')});
+[['#',32],['Iklan',60],['Varian terlaris',470],['Biaya',900,'end'],['Omzet',1020,'end'],['ROAS',1085,'end'],['Posisi vs benchmark',1110]].forEach(c=>{o+=tx(c[1],top-10,c[0],11,'#5d6b78',1,c[2])});
+R.forEach((x,i)=>{const y=top+i*RH,T=x.T,mx=T?Math.max(Math.max(...T.filter(z=>z!==null))*1.12,x.roas*1.05):1,col=T&&x.lv!==null?HX[x.lv+1]:'#7a8793',lb=T&&x.lv!==null?lab(x.lv):'n/a',cw=lb.length*6.4+18,j=T&&x.lv!==null?T.findIndex((z,k)=>k>x.lv&&z!==null):-1;
+o+=`<rect x="24" y="${y}" width="${W-48}" height="${RH-8}" rx="8" fill="#fff" stroke="#d9dfe5"/>`+tx(32,y+28,i+1,13,'#5d6b78')+tx(60,y+26,cut(x.nama,50),13,'#14212b',1)+tx(60,y+46,`${x.kode} · ${x.status}`,11,'#5d6b78')
++tx(470,y+26,cut(x.vname,40),13,'#14212b')+tx(470,y+46,cut(`${x.sku} · ${x.qty} pcs · ${x.tier}${x.m?' · manual':''}`,50),11,'#5d6b78')+(x.bn?tx(470,y+60,'benchmark: '+cut(x.bn,48),10,'#5d6b78'):'')
++tx(900,y+28,rp(x.biaya),13,'#14212b',0,'end')+tx(1020,y+28,rp(S.basis=='total'?x.omzet:x.lg),13,'#14212b',0,'end')+tx(1085,y+28,f1(x.roas),15,'#14212b',1,'end')
++`<rect x="1110" y="${y+10}" width="${cw}" height="20" rx="6" fill="${col}"/>`+tx(1119,y+24,lb,12,'#fff',1);
+if(T){const w=Math.min(240,x.roas/mx*240);o+=`<rect x="1110" y="${y+38}" width="240" height="8" rx="4" fill="#e6ebef"/><rect x="1110" y="${y+38}" width="${w}" height="8" rx="4" fill="${col}"/>`+T.map(z=>z===null?'':`<rect x="${1110+z/mx*240-1}" y="${y+35}" width="2" height="14" fill="#14212b" opacity=".55"/>`).join('')+tx(1110,y+62,x.lv===null?'':j<0?'Tertinggi':`Butuh ROAS ${f1(T[j])} (+${f1(T[j]-x.roas)}) → ${lab(j)}`,10,'#5d6b78')}});
+const ly=top+R.length*RH+14;[-1,0,1,2,3,4].forEach((k,i)=>{o+=`<rect x="${32+i*215}" y="${ly}" width="14" height="14" rx="3" fill="${HX[k+1]}"/>`+tx(52+i*215,ly+12,lab(k),11,'#14212b')});
+return o+tx(32,ly+44,'Garis tegak pada bar = batas benchmark (break-even, 25%, 50%, 60%, 75%). Dibuat '+new Date().toLocaleDateString('id-ID')+'.',10,'#5d6b78')+'</svg>'}
+$('#xs').onclick=()=>{if(!S.rows.length)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([svg()],{type:'image/svg+xml'}));a.download='roas-vs-benchmark-'+$('#xn').value+'.svg';a.click()};
 $('#exp').onclick=()=>{const q=s=>'"'+String(s).replace(/"/g,'""')+'"',L=[['Iklan','Kode Produk','Varian terlaris','SKU','Tier','Biaya','Omzet','ROAS','Posisi','Benchmark'].join(',')];
 view().forEach(x=>L.push([q(x.nama),x.kode,q(x.vname),x.sku,x.tier,x.biaya,S.basis=='total'?x.omzet:x.lg,f1(x.roas),q(x.T&&x.lv!==null?lab(x.lv):'n/a'),q(x.T?x.T.join(' / '):'')].join(',')));
 const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+L.join('\n')],{type:'text/csv'}));a.download='roas-vs-benchmark.csv';a.click()};
